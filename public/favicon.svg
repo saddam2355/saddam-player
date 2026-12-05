@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#242019"/>
+      <stop offset=".45" stop-color="#0e0f12"/>
+      <stop offset="1" stop-color="#07080a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c9"/>
+      <stop offset=".32" stop-color="#f7ce74"/>
+      <stop offset=".62" stop-color="#eab43f"/>
+      <stop offset=".85" stop-color="#c88f24"/>
+      <stop offset="1" stop-color="#f6da97"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f7ce74" stop-opacity=".25"/>
+      <stop offset=".5" stop-color="#f7ce74" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#f7ce74" stop-opacity=".25"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".32" cy=".18" r=".85">
+      <stop offset="0" stop-color="#f5c45a" stop-opacity=".2"/>
+      <stop offset=".62" stop-color="#f5c45a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2=".7" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".2"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+  <rect x="7" y="7" width="498" height="498" rx="110" fill="none" stroke="url(#gold)" stroke-opacity=".34" stroke-width="2"/>
+  <rect x="24" y="24" width="464" height="464" rx="94" fill="none" stroke="#ffffff" stroke-opacity=".045" stroke-width="1.5"/>
+  <path d="M0 0h512v236c-96-44-198-48-298-14C129 252 60 272 0 306V0z" fill="url(#shine)"/>
+
+  <g transform="translate(256 244) scale(0.94) translate(-256 -244)">
+    <path
+      d="M346 183 C329 143 296 126 254 126 C197 126 160 156 160 199 C160 241 192 259 250 272 C308 285 349 304 350 348 C351 392 311 419 254 419 C209 419 174 402 154 372"
+      fill="none"
+      stroke="#f5c45a"
+      stroke-opacity=".36"
+      stroke-width="62"
+      stroke-linecap="round"
+      transform="translate(0 4)"
+      filter="url(#soft)"
+    />
+    <path
+      d="M346 183 C329 143 296 126 254 126 C197 126 160 156 160 199 C160 241 192 259 250 272 C308 285 349 304 350 348 C351 392 311 419 254 419 C209 419 174 402 154 372"
+      fill="none"
+      stroke="url(#gold)"
+      stroke-width="58"
+      stroke-linecap="round"
+    />
+    <path
+      d="M346 183 C329 143 296 126 254 126 C197 126 160 156 160 199"
+      fill="none"
+      stroke="#ffffff"
+      stroke-opacity=".22"
+      stroke-width="3"
+      stroke-linecap="round"
+      transform="translate(0 -13)"
+    />
+  </g>
+
+  <path d="M256 448l4.5 1.8 3.7 3.7-3.7 3.7-4.5 1.8-4.5-1.8-3.7-3.7 3.7-3.7z" fill="#f5c45a" opacity=".9"/>
+  <text x="256" y="490" text-anchor="middle" font-family="Sora, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="6.5" fill="url(#gold)" opacity=".92">PLAYER TV</text>
+  <path d="M104 96l24-24M120 124l26-26" stroke="#f5c45a" stroke-opacity=".22" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M60 366c12 60 52 104 108 122" stroke="#f5c45a" stroke-opacity=".22" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>
