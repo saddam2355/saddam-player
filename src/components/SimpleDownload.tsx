@@ -305,7 +305,7 @@ export function SimpleDownload({ onBack, onNotify }: { onBack: () => void; onNot
                   className="btn-gold h-12 w-full text-[12px] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {uploading ? <Loader2 size={16} className="animate-spin" /> : <Rocket size={16} />}
-                  {uploading ? `جارٍ الرفع… ${percent}%` : "رفع المشروع وبناء APK"}
+                  {uploading ? `جارٍ الرفع… ${percent}%` : "رفع المشروع كاملاً وبناء APK"}
                 </button>
 
                 {uploading && (
