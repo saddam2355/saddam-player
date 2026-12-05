@@ -1,0 +1,115 @@
+name: Build Real Android APK
+
+# Produces an installable Android package from this exact web app.
+# - Manual run: builds a debug-signed APK (works on any phone / Android TV).
+# - Push a tag like v2.4.0: builds and attaches the APK to a GitHub Release.
+# - Add the 4 signing secrets to get a release-signed APK instead.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build APK with Capacitor
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept licenses and install SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the web app
+        run: npm run build
+
+      - name: Install Capacitor
+        run: npm install --no-save --no-package-lock @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Create native Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build installable APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cd android
+          chmod +x gradlew
+
+          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
+            echo "Signing secrets detected — building a release-signed APK."
+            echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
+            ./gradlew assembleRelease --no-daemon
+
+            BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+            UNSIGNED=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*signed*' | head -1)
+            "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED" /tmp/aligned.apk
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks /tmp/release.keystore \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --out ../artifacts/SADDAM-PLAYER-TV.apk /tmp/aligned.apk
+            "$BUILD_TOOLS/apksigner" verify --print-certs ../artifacts/SADDAM-PLAYER-TV-release.apk
+          else
+            echo "No signing secrets — building a debug-signed APK (installable)."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../artifacts/SADDAM-PLAYER-TV.apk
+          fi
+
+      - name: Show APK details
+        run: ls -lh artifacts && file artifacts/*.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: saddam-player-tv-apk
+          path: artifacts/*.apk
+          retention-days: 30
+
+      - name: Publish APK as a permanent download link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest-apk' }}
+          name: SADDAM PLAYER TV ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '(أحدث إصدار)' }}
+          make_latest: true
+          files: artifacts/SADDAM-PLAYER-TV.apk
+          generate_release_notes: true
+          body: |
+            حزمة أندرويد حقيقية من SADDAM PLAYER TV.
+
+            - التثبيت: فعّل «المصادر غير المعروفة» ثم افتح ملف APK.
+            - يعمل على الهاتف وتلفاز أندرويد (Android 7+).
+            - هذه النسخة تغلّف واجهة الموقع؛ تشغيل IPTV الحقيقي يحتاج مشغّل بث وبيانات مزوّد.
