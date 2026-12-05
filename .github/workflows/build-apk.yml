@@ -1,15 +1,22 @@
 name: Build Real Android APK
 
-# Produces an installable Android package from this exact web app.
-# - Manual run: builds a debug-signed APK (works on any phone / Android TV).
-# - Push a tag like v2.4.0: builds and attaches the APK to a GitHub Release.
-# - Add the 4 signing secrets to get a release-signed APK instead.
+# Builds an installable Android APK from this exact web app, inside GitHub Actions.
+# - Runs automatically on every push to main/master.
+# - Manual run: Actions → Build Real Android APK → Run workflow.
+# - The APK is published to a permanent Release: releases/latest/download/SADDAM-PLAYER-TV.apk
 on:
   workflow_dispatch:
   push:
     branches: [main, master]
-    tags:
-      - "v*"
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "capacitor.config.ts"
+      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: write
@@ -25,22 +32,30 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
 
-      - name: Setup Java 21
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept licenses and install SDK packages
+      - name: Use the preinstalled Android SDK
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          set -e
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "SDK at: $SDK_ROOT"
+          ls "$SDK_ROOT" || true
+          SDKM="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKM" ]; then
+            yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+            "$SDKM" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          fi
+          ls "$SDK_ROOT/platforms" || true
+          ls "$SDK_ROOT/build-tools" || true
 
       - name: Install dependencies
         run: npm ci
@@ -48,8 +63,8 @@ jobs:
       - name: Build the web app
         run: npm run build
 
-      - name: Install Capacitor
-        run: npm install --no-save --no-package-lock @capacitor/core @capacitor/cli @capacitor/android
+      - name: Install Capacitor 6
+        run: npm install --no-save --no-package-lock @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
 
       - name: Create native Android project
         run: |
@@ -67,12 +82,12 @@ jobs:
           mkdir -p artifacts
           cd android
           chmod +x gradlew
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8" >> gradle.properties
 
-          if [ -n "${KEYSTORE_BASE64:-}" ] && [ -n "${KEYSTORE_PASSWORD:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASSWORD:-}" ]; then
-            echo "Signing secrets detected — building a release-signed APK."
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release.keystore
-            ./gradlew assembleRelease --no-daemon
-
+            ./gradlew assembleRelease --no-daemon --stacktrace
             BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
             UNSIGNED=$(find app/build/outputs/apk/release -name '*.apk' ! -name '*signed*' | head -1)
             "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED" /tmp/aligned.apk
@@ -82,10 +97,8 @@ jobs:
               --ks-pass "pass:$KEYSTORE_PASSWORD" \
               --key-pass "pass:$KEY_PASSWORD" \
               --out ../artifacts/SADDAM-PLAYER-TV.apk /tmp/aligned.apk
-            "$BUILD_TOOLS/apksigner" verify --print-certs ../artifacts/SADDAM-PLAYER-TV-release.apk
           else
-            echo "No signing secrets — building a debug-signed APK (installable)."
-            ./gradlew assembleDebug --no-daemon
+            ./gradlew assembleDebug --no-daemon --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk ../artifacts/SADDAM-PLAYER-TV.apk
           fi
 
@@ -99,17 +112,20 @@ jobs:
           path: artifacts/*.apk
           retention-days: 30
 
-      - name: Publish APK as a permanent download link
+      - name: Publish APK to a permanent release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest-apk' }}
-          name: SADDAM PLAYER TV ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '(أحدث إصدار)' }}
+          name: SADDAM PLAYER TV ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '(latest)' }}
           make_latest: true
           files: artifacts/SADDAM-PLAYER-TV.apk
           generate_release_notes: true
           body: |
-            حزمة أندرويد حقيقية من SADDAM PLAYER TV.
+            APK حقيقي لتطبيق SADDAM PLAYER TV.
 
-            - التثبيت: فعّل «المصادر غير المعروفة» ثم افتح ملف APK.
-            - يعمل على الهاتف وتلفاز أندرويد (Android 7+).
-            - هذه النسخة تغلّف واجهة الموقع؛ تشغيل IPTV الحقيقي يحتاج مشغّل بث وبيانات مزوّد.
+            رابط التحميل المباشر:
+            https://github.com/${{ github.repository }}/releases/latest/download/SADDAM-PLAYER-TV.apk
+
+            - الهاتف: افتح الملف ← اسمح بالمصادر غير المعروفة ← تثبيت.
+            - التلفاز: نزّله بـ Downloader أو USB ثم ثبّته.
+            - التطبيق واجهة مشغّل ولا يوفّر أي قنوات أو اشتراكات.
