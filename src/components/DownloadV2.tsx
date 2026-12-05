@@ -18,7 +18,6 @@ import {
   Terminal,
   Tv,
   Wifi,
-  Workflow,
   Zap,
 } from "lucide-react";
 import { APK_SIZE, APP_VERSION, AppIcon, DownloadBadge, Modal, SectionHeading } from "./Brand";
